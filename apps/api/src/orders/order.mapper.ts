@@ -13,6 +13,8 @@ export function toTracking(o: OrderWithRelations): OrderTracking {
     zoneName: findZone(o.zoneId)?.name ?? o.zoneId,
     items: o.items.map((i) => ({ name: i.name, quantity: i.quantity, label: i.label, lineTotal: i.lineTotal })),
     subtotal: o.subtotal,
+    discount: o.discount,
+    couponCode: o.couponCode,
     deliveryFee: o.deliveryFee,
     total: o.total,
     paymentMethod: o.paymentMethod,

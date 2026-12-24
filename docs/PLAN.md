@@ -54,7 +54,7 @@ La marca, los textos, los colores y las ilustraciones de Don Camarón son propio
 
 ## Reglas de negocio de ejemplo
 
-- Pedido mínimo: $6,00. Envío gratis desde $30,00.
+- Pedido mínimo: $3,00 (alcanza para un cono). Envío gratis desde $30,00.
 - Zonas de Quito con costo de envío distinto (norte, centro, sur, valles).
 - Horario de 11:00 a 21:00 (hora de Ecuador). Fuera de horario se muestra un aviso.
 - Estados: `recibido → en_cocina → en_camino → entregado`. Se puede cancelar mientras no salga.

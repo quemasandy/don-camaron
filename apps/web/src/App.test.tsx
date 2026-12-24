@@ -18,11 +18,12 @@ describe.each(backends)('Pedido de punta a punta con %s', (_name, makeApi, pin) 
     const api = makeApi();
     render(<App api={api} initialPath="/" />);
 
-    // 1. Menú: abrir la Canasta Oficina y agregarla
-    await user.click(await screen.findByRole('button', { name: 'Elegir Canasta Oficina' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByLabelText('Maracuyá picante'));
-    await user.click(within(dialog).getByRole('button', { name: /Agregar por/ }));
+    // 1. Menú: abrir la Canasta Oficina en su página y agregarla
+    await user.click(await screen.findByRole('link', { name: 'Elegir Canasta Oficina' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Canasta Oficina' })).toBeInTheDocument();
+    await user.click(screen.getByLabelText('Patacón'));
+    await user.click(screen.getByLabelText('Maracuyá picante'));
+    await user.click(screen.getByRole('button', { name: /Agregar por/ }));
     expect(await screen.findByRole('status')).toHaveTextContent('Agregaste Canasta Oficina');
 
     // 2. Carrito
@@ -48,16 +49,51 @@ describe.each(backends)('Pedido de punta a punta con %s', (_name, makeApi, pin) 
 
     // 5. La cocina ve el pedido y lo pasa a "en cocina"
     const orders = await api.listKitchen(pin);
-    expect(orders.find((o) => o.id === code)).toMatchObject({ company: 'Edificio Ejemplo', leaveAtReception: true, total: 3600 });
+    const placed = orders.find((o) => o.id === code)!;
+    expect(placed).toMatchObject({ company: 'Edificio Ejemplo', leaveAtReception: true, total: 3600 });
+    expect(placed.items[0].label).toContain('Patacón');
     const updated = await api.setStatus(pin, code, 'en_cocina');
     expect(updated.status).toBe('en_cocina');
+  });
+});
+
+describe('Cupones, búsqueda y cono', () => {
+  it('aplica el cupón de oficina en el checkout', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      'don-camaron:cart',
+      JSON.stringify([{ key: 'x', productId: 'canasta-oficina', quantity: 1, selections: { guarnicion: ['papas'], salsas: ['aji'] } }]),
+    );
+    render(<App api={demoApi()} initialPath="/promos" />);
+    await user.type(await screen.findByLabelText('¿Tienes un código?'), 'oficina10');
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(await screen.findByText(/10 % menos para la oficina/, { selector: '.ok-text' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /Carrito, 1 productos/ }));
+    expect((await screen.findAllByText('Cupón OFICINA10')).length).toBeGreaterThan(0);
+    expect(screen.getByText(/−\$3,60/)).toBeInTheDocument();
+  });
+
+  it('busca en el menú desde la cabecera', async () => {
+    const user = userEvent.setup();
+    render(<App api={demoApi()} initialPath="/" />);
+    await user.type(await screen.findByRole('searchbox', { name: 'Buscar en el menú' }), 'cono{Enter}');
+    expect(await screen.findByRole('heading', { name: /Resultados para/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Elegir Cono Playero' })).toBeInTheDocument();
+  });
+
+  it('el cono deja elegir papas, patacón o papas de patacón, sin chifles', async () => {
+    render(<App api={demoApi()} initialPath="/producto/cono-playero" />);
+    const group = await screen.findByRole('group', { name: /Elige tu acompañante/ });
+    const labels = Array.from(group.querySelectorAll('label')).map((l) => l.textContent);
+    expect(labels.map((l) => l?.replace(/\+.*$/, ''))).toEqual(['Papas fritas', 'Patacón', 'Papas de patacón']);
+    expect(screen.queryByText(/chifle/i)).not.toBeInTheDocument();
   });
 });
 
 describe('Checkout', () => {
   it('marca los campos que faltan en el checkout', async () => {
     const user = userEvent.setup();
-    localStorage.setItem('don-camaron:cart', JSON.stringify([{ key: 'x', productId: 'canasta-familiar', quantity: 1, selections: { salsas: ['aji'] } }]));
+    localStorage.setItem('don-camaron:cart', JSON.stringify([{ key: 'x', productId: 'canasta-familiar', quantity: 1, selections: { guarnicion: ['papas'], salsas: ['aji'] } }]));
     render(<App api={demoApi()} initialPath="/checkout" />);
     await user.click(await screen.findByRole('button', { name: /Hacer pedido por/ }));
     expect(screen.getByText('Elige tu zona.')).toBeInTheDocument();

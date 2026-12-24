@@ -1,5 +1,5 @@
-import { findProduct, findZone, HOURS, RULES } from './catalog.js';
-import type { CartLineInput, Cents, OrderStatus, PricedLine, Product, Quote } from './types.js';
+import { findCoupon, findProduct, findZone, HOURS, RULES, SPECIAL_HOURS } from './catalog.js';
+import type { CartLineInput, Cents, DeliveryType, OrderStatus, PricedLine, Product, Quote, SpecialHours } from './types.js';
 
 export const MAX_QUANTITY = 20;
 
@@ -76,16 +76,40 @@ export function deliveryFeeFor(zoneId: string | undefined, subtotal: Cents): Cen
   return zone ? zone.fee : 0;
 }
 
+/** Descuento de un cupón. Lanza PricingError con un mensaje claro si no aplica. */
+export function couponDiscount(code: string, subtotal: Cents, deliveryType?: DeliveryType): { code: string; discount: Cents } {
+  const coupon = findCoupon(code);
+  if (!coupon) throw new PricingError(`El código ${code.trim().toUpperCase()} no existe o ya terminó.`);
+  if (coupon.deliveryType && deliveryType && coupon.deliveryType !== deliveryType) {
+    throw new PricingError(`El código ${coupon.code} es solo para pedidos a ${coupon.deliveryType}.`);
+  }
+  if (subtotal < coupon.minSubtotal) {
+    throw new PricingError(`El código ${coupon.code} aplica desde ${formatMoney(coupon.minSubtotal)}.`);
+  }
+  const raw = coupon.kind === 'percent' ? Math.round((subtotal * coupon.value) / 100) : coupon.value;
+  return { code: coupon.code, discount: Math.min(raw, subtotal) };
+}
+
+export interface QuoteOptions {
+  couponCode?: string;
+  deliveryType?: DeliveryType;
+}
+
 /** Calcula el total de un carrito. El servidor llama a esto mismo al crear el pedido. */
-export function quote(lines: CartLineInput[], zoneId?: string): Quote {
+export function quote(lines: CartLineInput[], zoneId?: string, opts: QuoteOptions = {}): Quote {
   const priced = lines.map(priceLine);
   const subtotal = priced.reduce((sum, l) => sum + l.lineTotal, 0);
+  // El envío gratis y el mínimo se miden sobre el subtotal, antes del descuento.
   const deliveryFee = priced.length ? deliveryFeeFor(zoneId, subtotal) : 0;
+  const applied = opts.couponCode ? couponDiscount(opts.couponCode, subtotal, opts.deliveryType) : null;
+  const discount = applied?.discount ?? 0;
   return {
     lines: priced,
     subtotal,
+    discount,
+    couponCode: applied?.code ?? null,
     deliveryFee,
-    total: subtotal + deliveryFee,
+    total: subtotal - discount + deliveryFee,
     meetsMinimum: subtotal >= RULES.minOrder,
   };
 }
@@ -124,11 +148,18 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
   return NEXT_STATUS[from].includes(to);
 }
 
-function minutesInZone(date: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(date);
-  const h = Number(parts.find((p) => p.type === 'hour')?.value);
-  const m = Number(parts.find((p) => p.type === 'minute')?.value);
-  return h * 60 + m;
+function partsInZone(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '00';
+  return { day: `${get('year')}-${get('month')}-${get('day')}`, minutes: Number(get('hour')) * 60 + Number(get('minute')) };
 }
 
 const toMinutes = (hhmm: string) => {
@@ -136,9 +167,25 @@ const toMinutes = (hhmm: string) => {
   return h * 60 + m;
 };
 
-export function isOpen(date: Date = new Date(), hours = HOURS): boolean {
-  const now = minutesInZone(date, hours.timeZone);
-  return now >= toMinutes(hours.opensAt) && now < toMinutes(hours.closesAt);
+/** El horario de un día: el especial si lo hay, si no el normal. */
+export function hoursFor(date: Date = new Date(), hours = HOURS, special: SpecialHours[] = SPECIAL_HOURS) {
+  const { day } = partsInZone(date, hours.timeZone);
+  const s = special.find((x) => x.date === day);
+  return s ? { opensAt: s.opensAt, closesAt: s.closesAt, special: s } : { opensAt: hours.opensAt, closesAt: hours.closesAt, special: null };
+}
+
+export function isOpen(date: Date = new Date(), hours = HOURS, special: SpecialHours[] = SPECIAL_HOURS): boolean {
+  const today = hoursFor(date, hours, special);
+  if (!today.opensAt || !today.closesAt) return false;
+  const now = partsInZone(date, hours.timeZone).minutes;
+  return now >= toMinutes(today.opensAt) && now < toMinutes(today.closesAt);
+}
+
+/** Horarios especiales de hoy y de los próximos días, para el aviso de la portada. */
+export function upcomingSpecialHours(date: Date = new Date(), days = 7, special: SpecialHours[] = SPECIAL_HOURS, timeZone = HOURS.timeZone) {
+  const today = partsInZone(date, timeZone).day;
+  const last = partsInZone(new Date(date.getTime() + days * 86_400_000), timeZone).day;
+  return special.filter((s) => s.date >= today && s.date <= last);
 }
 
 /** Celular de Ecuador: 09XXXXXXXX o +5939XXXXXXXX. */

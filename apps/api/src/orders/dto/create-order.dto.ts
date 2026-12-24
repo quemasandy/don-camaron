@@ -113,6 +113,11 @@ export class CreateOrderDto implements CreateOrderInput {
   @MaxLength(300)
   notes?: string;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  couponCode?: string;
+
   @ValidateNested()
   @Type(() => PaymentDto)
   payment: PaymentDto;

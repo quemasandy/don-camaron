@@ -54,6 +54,14 @@ function Ticket({ o, busy, onMove }: { o: KitchenOrder; busy: boolean; onMove: (
         <dd>
           {o.address} ({o.zoneName}). {o.reference}
         </dd>
+        {o.couponCode && (
+          <>
+            <dt>Cupón</dt>
+            <dd>
+              {o.couponCode}, −{formatMoney(o.discount)}
+            </dd>
+          </>
+        )}
         <dt>Cobro</dt>
         <dd>
           {o.paymentMethod === 'efectivo'

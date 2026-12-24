@@ -15,7 +15,10 @@ export class OrdersService {
 
   async create(dto: CreateOrderDto): Promise<OrderWithRelations> {
     // El precio se calcula aquí, con el catálogo del servidor. Lo que mande el navegador no cuenta.
-    const q = quote(dto.items, dto.delivery.zoneId);
+    const q = quote(dto.items, dto.delivery.zoneId, {
+      couponCode: dto.couponCode?.trim() || undefined,
+      deliveryType: dto.delivery.type,
+    });
     if (!q.meetsMinimum) {
       throw new BadRequestException([`El pedido mínimo es de $${(RULES.minOrder / 100).toFixed(2)}.`]);
     }
@@ -40,6 +43,8 @@ export class OrdersService {
         paymentMethod: dto.payment.method,
         cashFor: dto.payment.method === 'efectivo' ? (dto.payment.cashFor ?? null) : null,
         subtotal: q.subtotal,
+        discount: q.discount,
+        couponCode: q.couponCode,
         deliveryFee: q.deliveryFee,
         total: q.total,
         estimatedAt: new Date(Date.now() + RULES.prepMinutes * 60_000),

@@ -72,7 +72,7 @@ export function demoApi(): Api {
       if (errors.length) throw new ApiError(400, errors);
       let q;
       try {
-        q = quote(input.items, input.delivery.zoneId);
+        q = quote(input.items, input.delivery.zoneId, { couponCode: input.couponCode, deliveryType: input.delivery.type });
       } catch (e) {
         if (e instanceof PricingError) throw new ApiError(400, [e.message]);
         throw e;
@@ -91,6 +91,8 @@ export function demoApi(): Api {
         zoneName: findZone(input.delivery.zoneId)?.name ?? input.delivery.zoneId,
         items: q.lines.map((l) => ({ name: l.name, quantity: l.quantity, label: l.label, lineTotal: l.lineTotal })),
         subtotal: q.subtotal,
+        discount: q.discount,
+        couponCode: q.couponCode,
         deliveryFee: q.deliveryFee,
         total: q.total,
         paymentMethod: input.payment.method,

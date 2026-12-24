@@ -13,7 +13,7 @@ describe('cartReducer', () => {
 
   it('separa el mismo producto con otras opciones', () => {
     let s = cartReducer([], { type: 'add', line: duo });
-    s = cartReducer(s, { type: 'add', line: { ...duo, selections: { guarnicion: ['yuca'], salsas: ['aji'] } } });
+    s = cartReducer(s, { type: 'add', line: { ...duo, selections: { guarnicion: ['papas-patacon'], salsas: ['aji'] } } });
     expect(s).toHaveLength(2);
   });
 

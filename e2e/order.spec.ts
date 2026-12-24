@@ -7,18 +7,19 @@ const shot = (name: string) => `test-results/capturas/${test.info().project.name
 test('un cliente pide una canasta para su oficina y la cocina la entrega', async ({ page, browser }) => {
   // Menú
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Camarón crocante');
+  await expect(page.getByRole('heading', { name: '¿Cómo quieres pedir hoy?' })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: shot('1-portada') });
-  await page.getByRole('button', { name: 'Elegir Canasta Oficina' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Maracuyá picante').check();
-  await page.screenshot({ path: shot('2-opciones') });
-  await dialog.getByRole('button', { name: /Agregar por/ }).click();
+  await page.getByRole('link', { name: 'Elegir Canasta Oficina' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Canasta Oficina' })).toBeVisible();
+  await page.getByLabel('Patacón').check();
+  await page.getByLabel('Maracuyá picante').check();
+  await page.screenshot({ path: shot('2-producto'), fullPage: true });
+  await page.getByRole('button', { name: /Agregar por/ }).click();
   await expect(page.getByRole('status')).toContainText('Agregaste Canasta Oficina');
 
   // Carrito y checkout a oficina
-  await page.getByRole('link', { name: /Carrito, 1 productos/ }).click();
+  await page.goto('/carrito');
   await page.getByRole('button', { name: 'Continuar con la entrega' }).click();
   await page.getByLabel('Zona').selectOption('norte');
   await page.getByLabel('Empresa o edificio').fill('Edificio de pruebas');

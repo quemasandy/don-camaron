@@ -13,7 +13,8 @@ panel para ver los pedidos y avanzarlos hasta la entrega.
 | Pruebas | Vitest, Supertest, Testing Library, Playwright |
 | CI | GitHub Actions |
 
-El plan del MVP (páginas, modelo de datos, endpoints y reglas) está en [docs/PLAN.md](docs/PLAN.md).
+El plan del MVP (páginas, modelo de datos, endpoints y reglas) está en [docs/PLAN.md](docs/PLAN.md) y el
+sistema de diseño (colores, letra, logo y por qué) en [docs/diseno.md](docs/diseno.md).
 
 ## Estructura
 
@@ -53,6 +54,9 @@ npm run dev:api   # http://localhost:3000/api
 npm run dev:web   # http://localhost:5173
 ```
 
+Páginas: menú (`/`), producto (`/producto/:id`), cupones (`/promos`), salsas de la casa (`/secreto`),
+nuestro camarón (`/calidad`), historia (`/historia`), marca (`/marca`), carrito, checkout, seguimiento y cocina.
+
 Abre http://localhost:5173 para la tienda y http://localhost:5173/cocina para el panel de cocina
 (entras con el `KITCHEN_PIN` de tu `.env`).
 
@@ -85,7 +89,7 @@ La prueba `apps/web/src/App.test.tsx` recorre el pedido completo en React. Si le
 | Método | Ruta | Uso |
 | --- | --- | --- |
 | GET | `/api/health` | Estado del servidor y la base de datos |
-| GET | `/api/menu` | Catálogo, zonas de entrega, reglas y horario |
+| GET | `/api/menu` | Catálogo, zonas de entrega, cupones, reglas, horario y feriados |
 | POST | `/api/orders` | Crea un pedido |
 | GET | `/api/orders/:id` | Seguimiento público (sin teléfono ni dirección) |
 | GET | `/api/kitchen/orders` | Pedidos para la cocina. Header `x-kitchen-pin` |
@@ -129,4 +133,4 @@ curl -X POST http://localhost:3000/api/orders -H 'content-type: application/json
 - Avisos por WhatsApp al cliente cuando el pedido sale de la cocina.
 - Mapa y validación de cobertura por ubicación.
 - Administrar el menú y los precios desde la base de datos.
-- Fotos reales de los productos.
+- Fotos reales de los productos: la tienda ya acepta una foto por producto (ver `apps/web/public/fotos/README.md`).

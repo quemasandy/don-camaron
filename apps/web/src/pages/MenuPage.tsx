@@ -1,44 +1,62 @@
-import { formatMoney, RULES, type Product } from '@don-camaron/shared';
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { COUPONS, formatMoney, RULES, type DeliveryType } from '@don-camaron/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { Art } from '../components/Art';
-import { ProductDialog } from '../components/ProductDialog';
+import { Icon } from '../components/Icon';
+import { ProductTile } from '../components/ProductTile';
+import { PromoCarousel, type Promo } from '../components/PromoCarousel';
 import { useCart } from '../state/cart';
+import { useDelivery } from '../state/delivery';
 import { useMenu } from '../state/menu';
 
-function ProductTile({ product, onPick }: { product: Product; onPick: (p: Product) => void }) {
-  const office = product.tag === 'Para la oficina';
-  return (
-    <article className={office ? 'tile tile-office' : 'tile'}>
-      <button type="button" className="tile-art" onClick={() => onPick(product)} aria-label={`Elegir ${product.name}`}>
-        <Art art={product.art} />
-        {product.tag && <span className="tag">{product.tag}</span>}
-      </button>
-      <div className="tile-text">
-        <h3>{product.name}</h3>
-        <p>{product.description}</p>
-        {(product.pieces || product.serves) && (
-          <p className="facts">
-            {product.pieces && <span>{product.pieces} camarones</span>}
-            {product.serves && <span>{product.serves}</span>}
-          </p>
-        )}
-      </div>
-      <div className="tile-buy">
-        <span className="price">{formatMoney(product.price)}</span>
-        <button type="button" className="btn btn-small" onClick={() => onPick(product)}>
-          Agregar
-        </button>
-      </div>
-    </article>
-  );
-}
+const PROMOS: Promo[] = [
+  {
+    id: 'cono',
+    kicker: 'Nuevo',
+    title: 'Cono Playero',
+    price: 349,
+    note: 'Camarón popcorn, papas o patacón y salsa, encajado sobre tu bebida.',
+    cta: 'Pedir el cono',
+    to: '/producto/cono-playero',
+    art: { kind: 'cono' },
+    tone: 'aji',
+  },
+  {
+    id: 'oficina',
+    kicker: `Código ${COUPONS[0].code}`,
+    title: 'La oficina paga 10 % menos',
+    note: COUPONS[0].description,
+    cta: 'Ver cupones',
+    to: '/promos',
+    art: { kind: 'canasta', shrimp: 12 },
+    tone: 'vino',
+  },
+  {
+    id: 'secreto',
+    kicker: 'Salsas de la casa',
+    title: 'Pídelo bañado en ají',
+    note: 'Cuatro formas de pedir tu camarón que no están a la vista.',
+    cta: 'Ver los estilos',
+    to: '/secreto',
+    art: { kind: 'salsa', tint: '#D42A1F' },
+    tone: 'dorado',
+  },
+];
 
 export function MenuPage() {
   const { menu, error, loading } = useMenu();
   const { count } = useCart();
-  const [picked, setPicked] = useState<Product | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const { type, setType } = useDelivery();
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const state = location.state as { added?: string; scrollTo?: string } | null;
+  const [toast, setToast] = useState<string | null>(state?.added ?? null);
+  const query = (params.get('q') ?? '').trim().toLowerCase();
+
+  useEffect(() => {
+    if (state?.added) setToast(state.added);
+    if (state?.scrollTo) document.getElementById(state.scrollTo)?.scrollIntoView({ block: 'start' });
+  }, [state]);
 
   useEffect(() => {
     if (!toast) return;
@@ -46,36 +64,62 @@ export function MenuPage() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const results = useMemo(
+    () =>
+      query && menu
+        ? menu.products.filter((p) => `${p.name} ${p.description}`.toLowerCase().includes(query))
+        : null,
+    [menu, query],
+  );
+
+  const pick = (t: DeliveryType) => {
+    setType(t);
+    document.getElementById('menu')?.scrollIntoView({ block: 'start' });
+  };
+
+  if (results) {
+    return (
+      <div className="wrap page">
+        <h1 className="page-title">Resultados para “{params.get('q')}”</h1>
+        {results.length === 0 ? (
+          <p className="muted">
+            No encontramos nada con ese nombre. Prueba con “canasta”, “cono” o “salsa”, o <Link to="/">mira todo el menú</Link>.
+          </p>
+        ) : (
+          <div className="grid">
+            {results.map((p) => (
+              <ProductTile key={p.id} product={p} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
-      <section className="hero">
-        <div className="wrap hero-grid">
-          <div className="hero-text">
-            <h1>Camarón crocante en canasta, directo a tu oficina</h1>
-            <p className="lead">
-              Brosterizado al momento en nuestra cocina de Quito. Lo pides aquí y llega a tu escritorio o a tu casa en unos {RULES.prepMinutes} minutos.
-            </p>
-            <div className="hero-actions">
-              <a className="btn btn-primary" href="#canastas">
-                Ver canastas
-              </a>
-              <a className="btn btn-ghost" href="#para-la-oficina">
-                Pedir para la oficina
-              </a>
-            </div>
-            <ul className="hero-facts">
-              <li>Envío gratis desde {formatMoney(RULES.freeDeliveryFrom)}</li>
-              <li>Pago en efectivo al recibir</li>
-              <li>Solo pedidos en línea</li>
-            </ul>
-          </div>
-          <div className="hero-art">
-            <Art art={{ kind: 'canasta', shrimp: 12 }} title="Canasta de camarones brosterizados" />
-          </div>
+      <PromoCarousel promos={PROMOS} />
+
+      <section className="how wrap" aria-labelledby="how-title">
+        <h2 id="how-title">¿Cómo quieres pedir hoy?</h2>
+        <div className="how-grid">
+          <button type="button" className={type === 'oficina' ? 'how-btn is-on' : 'how-btn'} onClick={() => pick('oficina')} aria-pressed={type === 'oficina'}>
+            <Icon name="oficina" size={28} />
+            A la oficina
+            <small>Lo dejamos en tu piso o en recepción</small>
+          </button>
+          <button type="button" className={type === 'casa' ? 'how-btn is-on' : 'how-btn'} onClick={() => pick('casa')} aria-pressed={type === 'casa'}>
+            <Icon name="casa" size={28} />A la casa
+            <small>Envío gratis desde {formatMoney(RULES.freeDeliveryFrom)}</small>
+          </button>
+          <Link to="/promos" className="how-coupons">
+            <Icon name="promos" size={22} />
+            Cupones
+          </Link>
         </div>
       </section>
 
-      <nav className="cats" aria-label="Categorías del menú">
+      <nav className="cats" aria-label="Categorías del menú" id="menu">
         <div className="wrap cats-row">
           {(menu?.categories ?? []).map((c) => (
             <a key={c.id} href={`#${c.id}`}>
@@ -98,35 +142,42 @@ export function MenuPage() {
               <h2>{c.name}</h2>
               <p>{c.blurb}</p>
             </header>
-            <div className={c.id === 'canastas' || c.id === 'combos' ? 'grid grid-big' : 'grid'}>
+            <div className={c.id === 'canastas' || c.id === 'combos' || c.id === 'conos' ? 'grid grid-big' : 'grid'}>
               {menu.products
                 .filter((p) => p.categoryId === c.id)
                 .map((p) => (
-                  <ProductTile key={p.id} product={p} onPick={setPicked} />
+                  <ProductTile key={p.id} product={p} />
                 ))}
             </div>
           </section>
         ))}
       </div>
 
-      <section id="para-la-oficina" className="office">
-        <div className="wrap office-grid">
+      <section className="band band-vino">
+        <div className="wrap band-grid">
           <div>
-            <h2>Para la reunión, el cumpleaños o el viernes de la oficina</h2>
-            <p>
-              La Canasta Oficina alcanza para seis y el Combo Ejecutivo trae cuatro almuerzos en una caja. Dinos la empresa, el piso y si lo dejamos en
-              recepción: el repartidor llega con platos y servilletas.
-            </p>
+            <h2>El menú que no está a la vista</h2>
+            <p>Bañado en ají, al ajillo, glaseado de maracuyá o doble crocante. Pídelo como lo piden los que ya saben.</p>
+            <Link to="/secreto" className="btn btn-gold">
+              Ver las salsas de la casa
+            </Link>
           </div>
-          <ol className="steps">
-            <li>Arma tu pedido y elige “Oficina” al pagar.</li>
-            <li>Escribe empresa, piso y una referencia del edificio.</li>
-            <li>Sigue el pedido en vivo con tu código.</li>
-          </ol>
+          <div className="band-art">
+            <Art art={{ kind: 'canasta', shrimp: 9 }} />
+          </div>
         </div>
       </section>
 
-      {picked && <ProductDialog product={picked} onClose={() => setPicked(null)} onAdded={(name) => setToast(name)} />}
+      <section className="wrap story-links">
+        <Link to="/calidad" className="story-card">
+          <h2>Camarón de nuestra costa</h2>
+          <p>De dónde viene el camarón y cómo lo preparamos.</p>
+        </Link>
+        <Link to="/historia" className="story-card">
+          <h2>Nuestra historia</h2>
+          <p>Por qué empezamos a vender camarón en canasta.</p>
+        </Link>
+      </section>
 
       {toast && (
         <div className="toast" role="status">

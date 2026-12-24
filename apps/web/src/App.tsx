@@ -4,6 +4,13 @@ import type { Api } from './lib/api';
 import { ApiProvider } from './lib/api-context';
 import { MenuProvider } from './state/menu';
 import { CartProvider } from './state/cart';
+import { DeliveryProvider } from './state/delivery';
+import { BrandPage } from './pages/BrandPage';
+import { ProductPage } from './pages/ProductPage';
+import { PromosPage } from './pages/PromosPage';
+import { QualityPage } from './pages/QualityPage';
+import { SecretPage } from './pages/SecretPage';
+import { StoryPage } from './pages/StoryPage';
 import { CartPage } from './pages/CartPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { KitchenPage } from './pages/KitchenPage';
@@ -17,6 +24,12 @@ export function AppRoutes() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<MenuPage />} />
+        <Route path="producto/:id" element={<ProductPage />} />
+        <Route path="promos" element={<PromosPage />} />
+        <Route path="secreto" element={<SecretPage />} />
+        <Route path="calidad" element={<QualityPage />} />
+        <Route path="historia" element={<StoryPage />} />
+        <Route path="marca" element={<BrandPage />} />
         <Route path="carrito" element={<CartPage />} />
         <Route path="checkout" element={<CheckoutPage />} />
         <Route path="pedido" element={<TrackLookupPage />} />
@@ -38,11 +51,13 @@ export function App({ api, initialPath }: { api: Api; initialPath?: string }) {
   return (
     <ApiProvider api={api}>
       <MenuProvider>
-        <CartProvider>
-          <Router {...routerProps}>
-            <AppRoutes />
-          </Router>
-        </CartProvider>
+        <DeliveryProvider>
+          <CartProvider>
+            <Router {...routerProps}>
+              <AppRoutes />
+            </Router>
+          </CartProvider>
+        </DeliveryProvider>
       </MenuProvider>
     </ApiProvider>
   );

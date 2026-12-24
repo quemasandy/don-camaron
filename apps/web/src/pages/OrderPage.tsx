@@ -68,6 +68,12 @@ export function OrderPage() {
             <dt>Subtotal</dt>
             <dd>{formatMoney(order.subtotal)}</dd>
           </div>
+          {order.discount > 0 && (
+            <div className="summary-discount">
+              <dt>Cupón {order.couponCode}</dt>
+              <dd>−{formatMoney(order.discount)}</dd>
+            </div>
+          )}
           <div>
             <dt>Envío</dt>
             <dd>{order.deliveryFee ? formatMoney(order.deliveryFee) : 'Gratis'}</dd>

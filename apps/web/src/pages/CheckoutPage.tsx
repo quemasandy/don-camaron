@@ -7,11 +7,10 @@ import { useApi } from '../lib/api-context';
 import { useStoredState } from '../lib/hooks';
 import { rememberOrder } from '../lib/last-order';
 import { useCart } from '../state/cart';
+import { useDelivery } from '../state/delivery';
 import { useMenu } from '../state/menu';
 
 interface Draft {
-  type: DeliveryType;
-  zoneId: string;
   name: string;
   phone: string;
   company: string;
@@ -25,8 +24,6 @@ interface Draft {
 }
 
 const EMPTY: Draft = {
-  type: 'oficina',
-  zoneId: '',
   name: '',
   phone: '',
   company: '',
@@ -40,12 +37,14 @@ const EMPTY: Draft = {
 };
 
 /** Revisa lo mismo que el servidor para avisar antes de enviar. El servidor igual vuelve a validar. */
-function check(d: Draft): Partial<Record<keyof Draft, string>> {
-  const e: Partial<Record<keyof Draft, string>> = {};
+type Field = keyof Draft | 'zoneId';
+
+function check(d: Draft, type: DeliveryType, zoneId: string): Partial<Record<Field, string>> {
+  const e: Partial<Record<Field, string>> = {};
   if (d.name.trim().length < 2) e.name = 'Escribe tu nombre.';
   if (!PHONE_PATTERN.test(d.phone.replace(/\s/g, ''))) e.phone = 'Usa el formato 09XXXXXXXX.';
-  if (!d.zoneId) e.zoneId = 'Elige tu zona.';
-  if (d.type === 'oficina' && d.company.trim().length < 2) e.company = 'Escribe la empresa o el edificio.';
+  if (!zoneId) e.zoneId = 'Elige tu zona.';
+  if (type === 'oficina' && d.company.trim().length < 2) e.company = 'Escribe la empresa o el edificio.';
   if (d.address.trim().length < 5) e.address = 'Escribe la dirección completa.';
   if (d.reference.trim().length < 3) e.reference = 'Agrega una referencia.';
   if (d.cashFor && !/^\d+([.,]\d{1,2})?$/.test(d.cashFor.trim())) e.cashFor = 'Escribe un monto, por ejemplo 20.';
@@ -58,6 +57,7 @@ export function CheckoutPage() {
   const api = useApi();
   const { menu } = useMenu();
   const { lines, quote, dispatch } = useCart();
+  const { type, zoneId, setType, setZone } = useDelivery();
   // El borrador se guarda en la sesión para no perder lo escrito si recargas la página.
   const [d, setD] = useStoredState<Draft>('don-camaron:checkout', EMPTY, 'session');
   const [touched, setTouched] = useState(false);
@@ -69,9 +69,9 @@ export function CheckoutPage() {
   if (placedId) return <Navigate to={`/pedido/${placedId}`} replace state={{ justPlaced: true }} />;
   if (!lines.length) return <Navigate to="/carrito" replace />;
 
-  const q = quote(d.zoneId || undefined);
-  const errors = check(d);
-  const show = (k: keyof Draft) => (touched ? errors[k] : undefined);
+  const q = quote(zoneId || undefined, type);
+  const errors = check(d, type, zoneId);
+  const show = (k: Field) => (touched ? errors[k] : undefined);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((prev) => ({ ...prev, [k]: v }));
   const cashShort = d.method === 'efectivo' && d.cashFor && !errors.cashFor && toCents(d.cashFor) < q.total;
 
@@ -84,14 +84,15 @@ export function CheckoutPage() {
     const input: CreateOrderInput = {
       customer: { name: d.name.trim(), phone: d.phone.replace(/\s/g, '') },
       delivery: {
-        type: d.type,
-        zoneId: d.zoneId,
+        type,
+        zoneId,
         address: d.address.trim(),
         reference: d.reference.trim(),
-        ...(d.type === 'oficina' ? { company: d.company.trim(), floor: d.floor.trim() || undefined, leaveAtReception: d.leaveAtReception } : {}),
+        ...(type === 'oficina' ? { company: d.company.trim(), floor: d.floor.trim() || undefined, leaveAtReception: d.leaveAtReception } : {}),
       },
       items: lines.map(({ productId, quantity, selections }) => ({ productId, quantity, selections })),
       notes: d.notes.trim() || undefined,
+      ...(q.couponCode ? { couponCode: q.couponCode } : {}),
       payment: { method: d.method, ...(d.method === 'efectivo' && d.cashFor ? { cashFor: toCents(d.cashFor) } : {}) },
     };
 
@@ -101,7 +102,7 @@ export function CheckoutPage() {
       rememberOrder(order.id);
       setPlacedId(order.id);
       dispatch({ type: 'clear' });
-      setD({ ...EMPTY, name: d.name, phone: d.phone, type: d.type, zoneId: d.zoneId, company: d.company, floor: d.floor, address: d.address, reference: d.reference });
+      setD({ ...EMPTY, name: d.name, phone: d.phone, company: d.company, floor: d.floor, address: d.address, reference: d.reference });
     } catch (err) {
       setServerErrors(err instanceof ApiError ? err.messages : ['Algo salió mal. Inténtalo otra vez.']);
     } finally {
@@ -112,12 +113,12 @@ export function CheckoutPage() {
   return (
     <form className="wrap page two-col" onSubmit={submit} noValidate>
       <section>
-        <h1>¿A dónde te lo llevamos?</h1>
+        <h1 className="page-title">¿A dónde te lo llevamos?</h1>
 
         <div className="segmented" role="radiogroup" aria-label="Tipo de entrega">
           {(['oficina', 'casa'] as const).map((t) => (
-            <label key={t} className={d.type === t ? 'is-on' : ''}>
-              <input type="radio" name="type" value={t} checked={d.type === t} onChange={() => set('type', t)} />
+            <label key={t} className={type === t ? 'is-on' : ''}>
+              <input type="radio" name="type" value={t} checked={type === t} onChange={() => setType(t)} />
               {t === 'oficina' ? 'Oficina' : 'Casa'}
             </label>
           ))}
@@ -125,7 +126,7 @@ export function CheckoutPage() {
 
         <div className="fields">
           <Field id="zoneId" label="Zona" error={show('zoneId')} wide>
-            <select id="zoneId" value={d.zoneId} onChange={(e) => set('zoneId', e.target.value)}>
+            <select id="zoneId" value={zoneId} onChange={(e) => setZone(e.target.value)}>
               <option value="">Elige tu zona</option>
               {menu?.zones.map((z) => (
                 <option key={z.id} value={z.id}>
@@ -134,7 +135,7 @@ export function CheckoutPage() {
               ))}
             </select>
           </Field>
-          {d.type === 'oficina' && (
+          {type === 'oficina' && (
             <>
               <Field id="company" label="Empresa o edificio" error={show('company')}>
                 <input id="company" value={d.company} onChange={(e) => set('company', e.target.value)} autoComplete="organization" />
@@ -150,7 +151,7 @@ export function CheckoutPage() {
           <Field id="reference" label="Referencia" error={show('reference')} wide>
             <input id="reference" value={d.reference} onChange={(e) => set('reference', e.target.value)} placeholder="Frente al parque, edificio de ladrillo" />
           </Field>
-          {d.type === 'oficina' && (
+          {type === 'oficina' && (
             <label className="check wide">
               <input type="checkbox" checked={d.leaveAtReception} onChange={(e) => set('leaveAtReception', e.target.checked)} />
               Pueden dejarlo en recepción
@@ -206,7 +207,7 @@ export function CheckoutPage() {
             </li>
           ))}
         </ul>
-        <Summary q={q} zoneChosen={!!d.zoneId} />
+        <Summary q={q} zoneChosen={!!zoneId} couponError={q.couponError} />
         {serverErrors.length > 0 && (
           <div className="error-box" role="alert">
             {serverErrors.map((m) => (

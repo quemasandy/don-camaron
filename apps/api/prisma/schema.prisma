@@ -45,6 +45,9 @@ model Order {
   /// Con cuánto paga en efectivo, en centavos
   cashFor          Int?
   subtotal         Int
+  /// Descuento del cupón, en centavos
+  discount         Int           @default(0)
+  couponCode       String?
   deliveryFee      Int
   total            Int
   createdAt        DateTime      @default(now())

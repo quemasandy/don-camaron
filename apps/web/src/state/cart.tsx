@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
-import { lineKey, quote, type CartLineInput, type Quote } from '@don-camaron/shared';
+import { lineKey, PricingError, quote, type CartLineInput, type DeliveryType, type Quote } from '@don-camaron/shared';
+import { useStoredState } from '../lib/hooks';
 
 export interface CartLine extends CartLineInput {
   key: string;
@@ -53,10 +54,17 @@ function loadCart(): CartLine[] {
   }
 }
 
+export interface CartQuote extends Quote {
+  /** Si el cupón guardado no aplica a este carrito, el motivo; el total se calcula sin él. */
+  couponError: string | null;
+}
+
 interface CartContextValue {
   lines: CartLine[];
   count: number;
-  quote: (zoneId?: string) => Quote;
+  couponCode: string;
+  setCouponCode: (code: string) => void;
+  quote: (zoneId?: string, deliveryType?: DeliveryType) => CartQuote;
   dispatch: React.Dispatch<CartAction>;
 }
 
@@ -64,6 +72,7 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, dispatch] = useReducer(cartReducer, undefined, loadCart);
+  const [coupon, setCoupon] = useStoredState<{ code: string }>('don-camaron:cupon', { code: '' });
 
   useEffect(() => {
     try {
@@ -78,10 +87,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => ({
       lines,
       count: lines.reduce((n, l) => n + l.quantity, 0),
-      quote: (zoneId) => quote(lines, zoneId),
+      couponCode: coupon.code,
+      setCouponCode: (code) => setCoupon({ code: code.trim().toUpperCase() }),
+      quote: (zoneId, deliveryType) => {
+        if (coupon.code && lines.length) {
+          try {
+            return { ...quote(lines, zoneId, { couponCode: coupon.code, deliveryType }), couponError: null };
+          } catch (e) {
+            if (!(e instanceof PricingError) || !/código/.test(e.message)) throw e;
+            return { ...quote(lines, zoneId), couponError: e.message };
+          }
+        }
+        return { ...quote(lines, zoneId), couponError: null };
+      },
       dispatch,
     }),
-    [lines],
+    [lines, coupon, setCoupon],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

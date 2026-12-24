@@ -21,7 +21,7 @@ const officeOrder = {
     leaveAtReception: true,
   },
   items: [
-    { productId: 'canasta-duo', quantity: 2, selections: { guarnicion: ['patacones'], salsas: ['aji', 'maracuya'] } },
+    { productId: 'canasta-duo', quantity: 2, selections: { guarnicion: ['patacon'], salsas: ['aji', 'maracuya'] } },
     { productId: 'limonada', quantity: 2, selections: {} },
   ],
   notes: 'Llamar al llegar',
@@ -147,7 +147,7 @@ describe('Pedidos (e2e)', () => {
       .send({
         ...officeOrder,
         delivery: { ...officeOrder.delivery, zoneId: 'guayaquil' },
-        items: [{ productId: 'canasta-oficina', quantity: 1, selections: { salsas: ['aji'] } }],
+        items: [{ productId: 'canasta-oficina', quantity: 1, selections: { guarnicion: ['papas'], salsas: ['aji'] } }],
       })
       .expect(400);
     expect(res.body.message[0]).toMatch(/No llegamos/);
@@ -178,6 +178,18 @@ describe('Pedidos (e2e)', () => {
     const { body: list } = await request(server).get('/api/kitchen/orders').set('x-kitchen-pin', PIN).expect(200);
     expect(list.some((o: { id: string }) => o.id === active.id)).toBe(true);
     expect(list.filter((o: { status: string }) => o.status === 'entregado')).toHaveLength(CLOSED_HISTORY_LIMIT);
+  });
+
+  it('aplica un cupón válido y rechaza uno que no corresponde', async () => {
+    const server = app.getHttpServer();
+    const { body } = await request(server).post('/api/orders').send({ ...officeOrder, couponCode: 'oficina10' }).expect(201);
+    expect(body).toMatchObject({ subtotal: 2800, discount: 280, couponCode: 'OFICINA10', deliveryFee: 150, total: 2670 });
+
+    const res = await request(server)
+      .post('/api/orders')
+      .send({ ...officeOrder, delivery: { ...officeOrder.delivery, type: 'casa' }, couponCode: 'OFICINA10' })
+      .expect(400);
+    expect(res.body.message[0]).toMatch(/solo para pedidos a oficina/);
   });
 
   it('responde 404 para un pedido que no existe', async () => {
