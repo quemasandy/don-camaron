@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  DATABASE_URL: postgresql://doncamaron:doncamaron@localhost:5432/doncamaron
+  DATABASE_URL_TEST: postgresql://doncamaron:doncamaron@localhost:5432/doncamaron_test
+  KITCHEN_PIN: pin-de-pruebas-e2e
+
+jobs:
+  test:
+    name: Tipos, pruebas y build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: doncamaron
+          POSTGRES_PASSWORD: doncamaron
+          POSTGRES_DB: doncamaron_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U doncamaron"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:shared
+      - run: npm run db:generate -w @don-camaron/api
+      - run: npm run typecheck
+      - run: npm test
+      - name: Pruebas e2e de la API contra Postgres
+        run: npm run test:e2e -w @don-camaron/api
+      - run: npm run build -w @don-camaron/api
+      - run: npm run build -w @don-camaron/web
+
+  e2e:
+    name: Pedido de punta a punta en el navegador
+    runs-on: ubuntu-latest
+    needs: test
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: doncamaron
+          POSTGRES_PASSWORD: doncamaron
+          POSTGRES_DB: doncamaron
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U doncamaron"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:shared
+      - run: npm run db:generate -w @don-camaron/api
+      - run: npm run db:deploy -w @don-camaron/api
+      - run: npm run build -w @don-camaron/api
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Guardar capturas y reporte
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
