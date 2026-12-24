@@ -25,10 +25,22 @@ export function PromoCarousel({ promos }: { promos: Promo[] }) {
     track.current?.children[n]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
     setIndex(n);
   };
+  // La diapositiva activa es la que tiene el borde izquierdo más cerca del inicio visible del carril.
+  // No dividimos por el ancho del carril porque el padding y las diapositivas al 86 % lo descuadran.
   const onScroll = () => {
     const el = track.current;
     if (!el) return;
-    setIndex(Math.round(el.scrollLeft / el.clientWidth));
+    const start = el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft || '0');
+    let best = 0;
+    let bestDist = Infinity;
+    Array.from(el.children).forEach((child, i) => {
+      const d = Math.abs(child.getBoundingClientRect().left - start);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    setIndex(best);
   };
 
   return (
