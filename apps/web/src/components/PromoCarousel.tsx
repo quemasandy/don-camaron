@@ -1,7 +1,7 @@
 import { formatMoney, type Product } from '@don-camaron/shared';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Art } from './Art';
+import { Picture } from './Picture';
 
 export interface Promo {
   id: string;
@@ -12,6 +12,7 @@ export interface Promo {
   cta: string;
   to: string;
   art: Product['art'];
+  image?: string;
   tone: 'aji' | 'vino' | 'dorado';
 }
 
@@ -67,7 +68,7 @@ export function PromoCarousel({ promos }: { promos: Promo[] }) {
               </Link>
             </div>
             <div className="promo-art">
-              <Art art={p.art} />
+              <Picture image={p.image} art={p.art} eager={i === 0} />
             </div>
           </article>
         ))}

@@ -1,6 +1,6 @@
 import { formatMoney, HOUSE_STYLES } from '@don-camaron/shared';
 import { Link } from 'react-router';
-import { Art } from '../components/Art';
+import { Picture } from '../components/Picture';
 
 const TINTS: Record<string, string> = {
   'banado-aji': '#D42A1F',
@@ -21,7 +21,7 @@ export function SecretPage() {
         {HOUSE_STYLES.map((s) => (
           <article key={s.id} className="style-card">
             <div className="style-art">
-              <Art art={{ kind: 'salsa', tint: TINTS[s.id] }} />
+              <Picture image={`fotos/estilo-${s.id}.webp`} art={{ kind: 'salsa', tint: TINTS[s.id] }} />
             </div>
             <div>
               <h2>{s.name}</h2>

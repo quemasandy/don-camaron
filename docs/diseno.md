@@ -119,11 +119,16 @@ en el cono de papel y la funda kraft) y tiene pocas formas con el mismo grosor d
 
 ## Imágenes
 
-Hoy los productos usan ilustraciones propias en SVG. La tienda ya está lista para fotos: cada
-producto acepta un campo `image` y, si existe, la foto reemplaza a la ilustración
-(ver `apps/web/public/fotos/README.md`). Recomendación para la sesión de fotos:
+Hoy los productos usan **imágenes provisionales generadas por código** (`tools/fotos/`): vista
+desde arriba, luz lateral cálida, sombras suaves y fondo transparente, para que el mismo recorte
+funcione sobre el rojo de los banners y sobre el hueso de las tarjetas. Es el estilo de las
+cadenas grandes: producto recortado sobre color sólido. No son fotos reales y no deben
+presentarse como tales; están para que la tienda se vea terminada mientras llega la sesión de fotos.
 
-- Un solo estilo de luz (lateral, cálida) y fondo limpio para todo el menú.
+Cada producto usa `apps/web/public/fotos/<id>.webp`. Para cambiar una imagen basta con reemplazar
+ese archivo. Si falta o no carga, la tienda muestra la ilustración SVG. Recomendación para la sesión de fotos:
+
+- Un solo estilo de luz (lateral, cálida, desde arriba a la izquierda) y fondo limpio para todo el menú, igual que las provisionales.
 - El producto ocupa el 70 % del cuadro y se ve el crocante de cerca.
 - Una foto protagonista por pantalla; el resto acompaña.
 

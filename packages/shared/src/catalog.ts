@@ -74,7 +74,15 @@ const drink: OptionGroup = {
   ],
 };
 
-export const PRODUCTS: Product[] = [
+/**
+ * Foto de cada producto: `apps/web/public/fotos/<id>.webp`. Para cambiarla por una foto real,
+ * reemplaza ese archivo (mismo nombre) o pon `image` en el producto con otra ruta.
+ */
+function withPhotos(products: Product[]): Product[] {
+  return products.map((p) => ({ ...p, image: p.image ?? `fotos/${p.id}.webp` }));
+}
+
+export const PRODUCTS: Product[] = withPhotos([
   {
     id: 'cono-playero',
     categoryId: 'conos',
@@ -200,7 +208,7 @@ export const PRODUCTS: Product[] = [
   { id: 'agua', categoryId: 'bebidas', name: 'Agua sin gas', description: '500 ml.', price: 90, art: { kind: 'bebida', tint: '#BFE3F2' } },
   { id: 'cocada', categoryId: 'postres', name: 'Cocada', description: 'Dulce de coco de la costa.', price: 150, art: { kind: 'postre' } },
   { id: 'helado-coco', categoryId: 'postres', name: 'Helado de coco', description: 'Vasito de 4 oz.', price: 200, art: { kind: 'postre', tint: '#FFFFFF' } },
-];
+]);
 
 export const ZONES: DeliveryZone[] = [
   { id: 'norte', name: 'Norte', examples: 'Carolina, Iñaquito, El Batán, Quito Tenis', fee: 150 },

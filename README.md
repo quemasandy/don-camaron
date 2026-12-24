@@ -25,6 +25,8 @@ don-camaron/
 │   ├── prisma/        Esquema y migraciones de Postgres
 │   └── test/          Pruebas e2e de la API contra una base de datos real
 ├── apps/web/          Tienda en React
+├── apps/web/public/fotos/  Fotos de producto (WebP con fondo transparente)
+├── tools/fotos/       Generador de las fotos provisionales (Python)
 ├── e2e/               Prueba de punta a punta con Playwright
 └── docker-compose.yml Postgres para desarrollo
 ```
@@ -49,13 +51,29 @@ npm run build:shared
 npm run db:generate -w @don-camaron/api
 npm run db:migrate
 
-# 5. En dos terminales
+# 5. (Opcional) Cuatro pedidos de ejemplo para ver la cocina con movimiento
+npm run db:seed
+
+# 6. En dos terminales
 npm run dev:api   # http://localhost:3000/api
 npm run dev:web   # http://localhost:5173
 ```
 
 Páginas: menú (`/`), producto (`/producto/:id`), cupones (`/promos`), salsas de la casa (`/secreto`),
 nuestro camarón (`/calidad`), historia (`/historia`), marca (`/marca`), carrito, checkout, seguimiento y cocina.
+
+Variables de la API (`apps/api/.env`, copia de `.env.example`):
+
+| Variable | Para qué |
+| --- | --- |
+| `DATABASE_URL` | Conexión a Postgres. La de ejemplo apunta al de Docker Compose |
+| `PORT` | Puerto de la API (3000) |
+| `WEB_ORIGIN` | Dominio de la tienda que puede llamar a la API (CORS) |
+| `KITCHEN_PIN` | PIN del panel de cocina, mínimo 6 caracteres. Nunca lo subas al repositorio |
+
+La web solo necesita `VITE_API_URL` si la API no está en el mismo dominio (ver `apps/web/.env.example`).
+El seed no agrega nada si ya hay pedidos; usa `npm run db:seed -w @don-camaron/api -- --force` para agregarlos igual.
+Todos sus datos son inventados.
 
 Abre http://localhost:5173 para la tienda y http://localhost:5173/cocina para el panel de cocina
 (entras con el `KITCHEN_PIN` de tu `.env`).
@@ -68,6 +86,27 @@ npm run build:demo
 
 Genera `apps/web/dist-demo/`: la misma tienda, pero los pedidos se guardan en el navegador.
 Sirve para mostrarla sin levantar la API. En la demo el PIN de cocina es `123456`.
+
+## Fotos de producto
+
+Cada producto busca su foto en `apps/web/public/fotos/<id-del-producto>.webp` (por ejemplo
+`canasta-duo.webp`). Las que están ahora son **provisionales**: imágenes generadas por código en
+`tools/fotos/`, no fotos reales. Para poner las tuyas:
+
+1. Toma la foto desde arriba, con luz lateral, y recórtala con fondo transparente (o fondo hueso `#F7F0E6`).
+2. Expórtala en WebP de unos 800 × 800 px y guárdala con el mismo nombre, reemplazando la anterior.
+3. Si prefieres otro nombre o formato, pon `image: 'fotos/mi-foto.jpg'` en el producto dentro de
+   `packages/shared/src/catalog.ts`.
+
+Si una foto falta o no carga, la tienda muestra la ilustración del producto en su lugar.
+Los banners de promociones y las salsas de la casa usan las mismas fotos (`estilo-*.webp` para las salsas).
+
+Para regenerar las provisionales (necesita Python 3 con numpy, scipy y Pillow):
+
+```bash
+python3 tools/fotos/escenas.py            # todas
+python3 tools/fotos/escenas.py cono-playero
+```
 
 ## Pruebas
 
@@ -133,4 +172,4 @@ curl -X POST http://localhost:3000/api/orders -H 'content-type: application/json
 - Avisos por WhatsApp al cliente cuando el pedido sale de la cocina.
 - Mapa y validación de cobertura por ubicación.
 - Administrar el menú y los precios desde la base de datos.
-- Fotos reales de los productos: la tienda ya acepta una foto por producto (ver `apps/web/public/fotos/README.md`).
+- Fotos reales de los productos para reemplazar las provisionales (ver **Fotos de producto**).

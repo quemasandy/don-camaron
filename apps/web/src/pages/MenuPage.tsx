@@ -1,7 +1,7 @@
 import { COUPONS, formatMoney, RULES, type DeliveryType } from '@don-camaron/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { Art } from '../components/Art';
+import { Picture } from '../components/Picture';
 import { Icon } from '../components/Icon';
 import { ProductTile } from '../components/ProductTile';
 import { PromoCarousel, type Promo } from '../components/PromoCarousel';
@@ -19,6 +19,7 @@ const PROMOS: Promo[] = [
     cta: 'Pedir el cono',
     to: '/producto/cono-playero',
     art: { kind: 'cono' },
+    image: 'fotos/cono-playero.webp',
     tone: 'aji',
   },
   {
@@ -29,6 +30,7 @@ const PROMOS: Promo[] = [
     cta: 'Ver cupones',
     to: '/promos',
     art: { kind: 'canasta', shrimp: 12 },
+    image: 'fotos/canasta-oficina.webp',
     tone: 'vino',
   },
   {
@@ -39,6 +41,7 @@ const PROMOS: Promo[] = [
     cta: 'Ver los estilos',
     to: '/secreto',
     art: { kind: 'salsa', tint: '#D42A1F' },
+    image: 'fotos/salsa-aji.webp',
     tone: 'dorado',
   },
 ];
@@ -163,7 +166,7 @@ export function MenuPage() {
             </Link>
           </div>
           <div className="band-art">
-            <Art art={{ kind: 'canasta', shrimp: 9 }} />
+            <Picture image="fotos/canasta-familiar.webp" art={{ kind: 'canasta', shrimp: 9 }} />
           </div>
         </div>
       </section>

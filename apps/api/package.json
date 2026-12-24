@@ -11,7 +11,8 @@
     "db:deploy": "prisma migrate deploy",
     "test": "vitest run",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:seed": "node dist/seed.js"
   },
   "dependencies": {
     "@don-camaron/shared": "0.1.0",

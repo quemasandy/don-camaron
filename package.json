@@ -10,6 +10,7 @@
   "scripts": {
     "db:up": "docker compose up -d db",
     "db:migrate": "npm run db:migrate -w @don-camaron/api",
+    "db:seed": "npm run build -w @don-camaron/api && npm run db:seed -w @don-camaron/api",
     "build:shared": "npm run build -w @don-camaron/shared",
     "dev:api": "npm run start:dev -w @don-camaron/api",
     "dev:web": "npm run dev -w @don-camaron/web",

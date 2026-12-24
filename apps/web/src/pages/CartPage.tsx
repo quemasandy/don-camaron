@@ -1,6 +1,6 @@
 import { formatMoney, MAX_QUANTITY } from '@don-camaron/shared';
 import { Link, useNavigate } from 'react-router';
-import { Art } from '../components/Art';
+import { ProductImage } from '../components/ProductImage';
 import { Stepper } from '../components/Stepper';
 import { Summary } from '../components/Summary';
 import { useCart } from '../state/cart';
@@ -36,7 +36,7 @@ export function CartPage() {
             const product = menu?.products.find((p) => p.id === l.productId);
             return (
               <li key={line.key} className="line">
-                <div className="line-art">{product && <Art art={product.art} />}</div>
+                <div className="line-art">{product && <ProductImage product={product} />}</div>
                 <div className="line-text">
                   <h2>{l.name}</h2>
                   {l.label && <p className="muted">{l.label}</p>}

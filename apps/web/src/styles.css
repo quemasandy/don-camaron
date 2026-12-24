@@ -96,7 +96,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .page-title { font-size: var(--step-3); }
 .icon { flex: none; }
-.photo { width: 100%; height: 100%; object-fit: cover; }
+.photo { width: 100%; height: 100%; object-fit: contain; }
 
 /* ---------- botones ---------- */
 .btn {
@@ -172,7 +172,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .promo-price { font-family: var(--display); font-size: var(--step-4); line-height: 0.85; color: var(--dorado); margin: 0 0 var(--s3); }
 .promo-note { font-size: var(--step--1); color: rgb(255 255 255 / 0.88); max-width: 30ch; }
 .promo-art { align-self: stretch; display: grid; place-items: center; }
-.promo-art svg, .promo-art img { width: 150%; max-width: none; transform: rotate(-14deg) translateX(-8%); filter: drop-shadow(0 22px 18px rgb(0 0 0 / 0.35)); }
+.promo-art svg, .promo-art img { width: 150%; max-width: none; transform: rotate(-14deg) translateX(-8%); }
+.promo-art svg { filter: drop-shadow(0 22px 18px rgb(0 0 0 / 0.35)); }
+.promo-art img { width: 135%; transform: rotate(-10deg) translateX(-4%); }
 .promo-controls { display: flex; align-items: center; justify-content: center; gap: var(--s3); padding-top: var(--s3); }
 .promo-controls > button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); font-size: 22px; cursor: pointer; color: var(--ink); }
 .dots { display: flex; gap: 6px; }

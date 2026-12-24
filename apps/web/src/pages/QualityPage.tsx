@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
-import { Art } from '../components/Art';
+import { Picture } from '../components/Picture';
 
 export function QualityPage() {
   return (
     <article className="wrap page narrow prose">
       <h1 className="page-title">Camarón de nuestra costa</h1>
       <div className="prose-art">
-        <Art art={{ kind: 'canasta', shrimp: 9 }} />
+        <Picture image="fotos/canasta-familiar.webp" art={{ kind: 'canasta', shrimp: 9 }} />
       </div>
       <p className="lead-dark">
         Ecuador es uno de los mayores exportadores de camarón del mundo: en 2025 vendió al exterior unos 7.470 millones de dólares, más que en petróleo. Nosotros
