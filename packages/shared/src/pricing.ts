@@ -69,9 +69,10 @@ export function priceLine(input: CartLineInput): PricedLine {
 }
 
 export function deliveryFeeFor(zoneId: string | undefined, subtotal: Cents): Cents {
-  if (subtotal >= RULES.freeDeliveryFrom) return 0;
+  // Primero la cobertura: el envío gratis no puede hacer pasar una zona a la que no llegamos.
   const zone = zoneId ? findZone(zoneId) : undefined;
   if (zoneId && !zone) throw new PricingError(`No llegamos a la zona "${zoneId}" todavía.`);
+  if (subtotal >= RULES.freeDeliveryFrom) return 0;
   return zone ? zone.fee : 0;
 }
 

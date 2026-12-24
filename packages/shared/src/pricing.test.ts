@@ -38,6 +38,10 @@ describe('quote', () => {
     expect(q.total).toBe(3600);
   });
 
+  it('rechaza una zona sin cobertura aunque el envío sea gratis', () => {
+    expect(() => quote([{ productId: 'canasta-oficina', quantity: 1, selections: { salsas: ['aji'] } }], 'guayaquil')).toThrow(PricingError);
+  });
+
   it('marca cuando no llega al mínimo', () => {
     expect(quote([{ productId: 'agua', quantity: 1, selections: {} }], 'norte').meetsMinimum).toBe(false);
   });

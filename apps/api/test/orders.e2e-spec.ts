@@ -4,6 +4,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
+import { CLOSED_HISTORY_LIMIT } from '../src/orders/orders.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 const PIN = 'pin-de-pruebas';
@@ -138,6 +139,45 @@ describe('Pedidos (e2e)', () => {
     await patch('en_camino').expect(200);
     await patch('cancelado').expect(409);
     await patch('volando').expect(400);
+  });
+
+  it('rechaza una zona sin cobertura aunque el pedido tenga envío gratis', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/orders')
+      .send({
+        ...officeOrder,
+        delivery: { ...officeOrder.delivery, zoneId: 'guayaquil' },
+        items: [{ productId: 'canasta-oficina', quantity: 1, selections: { salsas: ['aji'] } }],
+      })
+      .expect(400);
+    expect(res.body.message[0]).toMatch(/No llegamos/);
+  });
+
+  it('muestra todos los pedidos activos aunque haya mucho historial cerrado', async () => {
+    const server = app.getHttpServer();
+    const { body: active } = await request(server).post('/api/orders').send(officeOrder).expect(201);
+    const closedCount = CLOSED_HISTORY_LIMIT + 20;
+    await prisma.order.createMany({
+      data: Array.from({ length: closedCount }, (_, i) => ({
+        id: `DC-CERRADO${i}`,
+        status: 'entregado' as const,
+        customerName: 'Historial',
+        customerPhone: '0990000000',
+        deliveryType: 'casa' as const,
+        zoneId: 'norte',
+        address: 'Dirección de prueba',
+        reference: 'Referencia',
+        paymentMethod: 'efectivo' as const,
+        subtotal: 1000,
+        deliveryFee: 150,
+        total: 1150,
+        estimatedAt: new Date(),
+      })),
+    });
+
+    const { body: list } = await request(server).get('/api/kitchen/orders').set('x-kitchen-pin', PIN).expect(200);
+    expect(list.some((o: { id: string }) => o.id === active.id)).toBe(true);
+    expect(list.filter((o: { status: string }) => o.status === 'entregado')).toHaveLength(CLOSED_HISTORY_LIMIT);
   });
 
   it('responde 404 para un pedido que no existe', async () => {

@@ -271,6 +271,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ticket-info dt { color: var(--muted); }
 .ticket-info dd { margin: 0; }
 .ticket footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.stale { background: light-dark(#fff1ec, #3a1a14); border-left: 4px solid var(--danger); color: var(--danger); font-weight: 600; padding: 10px 14px; border-radius: 0 10px 10px 0; margin-top: 12px; }
 .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--panel); border-left: 4px solid var(--coral); padding: 10px 14px; border-radius: 0 10px 10px 0; margin-top: 12px; }
 .done { margin-top: 20px; }
 .done summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }

@@ -113,7 +113,21 @@ function Board({ pin, onLogout }: { pin: string; onLogout: () => void }) {
     }
   }
 
-  const orders = data ?? [];
+  // Si una consulta falla, avisamos: un tablero vacío o viejo no puede parecer un tablero al día.
+  const refreshError = error && !(error instanceof ApiError && error.status === 401) ? error : null;
+  if (!data && refreshError) {
+    return (
+      <div className="wrap page narrow">
+        <h1>Cocina</h1>
+        <p className="error-text" role="alert">
+          No pudimos cargar los pedidos: {refreshError.message} Lo seguimos intentando cada 5 segundos.
+        </p>
+      </div>
+    );
+  }
+  if (!data) return <p className="wrap page muted">Cargando pedidos…</p>;
+
+  const orders = data;
   const done = orders.filter((o) => o.status === 'entregado' || o.status === 'cancelado').reverse();
 
   return (
@@ -125,6 +139,11 @@ function Board({ pin, onLogout }: { pin: string; onLogout: () => void }) {
           Salir
         </button>
       </div>
+      {refreshError && (
+        <p className="stale" role="alert">
+          No pudimos actualizar la lista ({refreshError.message}). Lo que ves puede estar desactualizado; seguimos intentando.
+        </p>
+      )}
       {problem && (
         <p className="error-text" role="alert">
           {problem}

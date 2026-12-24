@@ -7,6 +7,7 @@ import type { OrderWithRelations } from './order.mapper.js';
 
 const include = { items: true, events: { orderBy: { at: 'asc' as const } } };
 const ACTIVE: OrderStatus[] = ['recibido', 'en_cocina', 'en_camino'];
+export const CLOSED_HISTORY_LIMIT = 50;
 
 @Injectable()
 export class OrdersService {
@@ -65,15 +66,22 @@ export class OrdersService {
     return order;
   }
 
-  /** Pedidos activos primero (los más antiguos arriba) y los cerrados de las últimas 12 horas. */
+  /**
+   * Todos los pedidos activos, sin límite, más los últimos cerrados de las últimas 12 horas.
+   * Van en consultas separadas para que el historial nunca deje fuera un pedido pendiente.
+   */
   async listForKitchen(): Promise<OrderWithRelations[]> {
     const since = new Date(Date.now() - 12 * 3600_000);
-    return this.prisma.order.findMany({
-      where: { OR: [{ status: { in: ACTIVE } }, { updatedAt: { gte: since } }] },
-      orderBy: { createdAt: 'asc' },
-      include,
-      take: 200,
-    });
+    const [active, closed] = await Promise.all([
+      this.prisma.order.findMany({ where: { status: { in: ACTIVE } }, orderBy: { createdAt: 'asc' }, include }),
+      this.prisma.order.findMany({
+        where: { status: { notIn: ACTIVE }, updatedAt: { gte: since } },
+        orderBy: { updatedAt: 'desc' },
+        include,
+        take: CLOSED_HISTORY_LIMIT,
+      }),
+    ]);
+    return [...active, ...closed.reverse()];
   }
 
   async updateStatus(id: string, to: OrderStatus): Promise<OrderWithRelations> {
