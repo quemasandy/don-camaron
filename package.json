@@ -1,0 +1,26 @@
+{
+  "name": "don-camaron",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Don Camarón: camarón brosterizado en canastas, pedidos a domicilio en Quito",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:migrate": "npm run db:migrate -w @don-camaron/api",
+    "db:seed": "npm run build -w @don-camaron/api && npm run db:seed -w @don-camaron/api",
+    "build:shared": "npm run build -w @don-camaron/shared",
+    "dev:api": "npm run start:dev -w @don-camaron/api",
+    "dev:web": "npm run dev -w @don-camaron/web",
+    "build": "npm run build:shared && npm run build -w @don-camaron/api && npm run build -w @don-camaron/web",
+    "build:demo": "npm run build:demo -w @don-camaron/web",
+    "test": "npm run test -w @don-camaron/shared && npm run test -w @don-camaron/web && npm run test -w @don-camaron/api",
+    "test:e2e": "playwright test",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

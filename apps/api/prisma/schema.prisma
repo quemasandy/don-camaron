@@ -1,0 +1,84 @@
+// Esquema de la base de datos. Cada cambio aquí se aplica con `npm run db:migrate`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  recibido
+  en_cocina
+  en_camino
+  entregado
+  cancelado
+}
+
+enum DeliveryType {
+  oficina
+  casa
+}
+
+enum PaymentMethod {
+  efectivo
+  prueba
+}
+
+model Order {
+  /// Código público que ve el cliente, por ejemplo DC-7K3Q9M2A
+  id               String        @id
+  status           OrderStatus   @default(recibido)
+  customerName     String
+  customerPhone    String
+  deliveryType     DeliveryType
+  zoneId           String
+  address          String
+  reference        String
+  company          String?
+  floor            String?
+  leaveAtReception Boolean       @default(false)
+  notes            String?
+  paymentMethod    PaymentMethod
+  /// Con cuánto paga en efectivo, en centavos
+  cashFor          Int?
+  subtotal         Int
+  /// Descuento del cupón, en centavos
+  discount         Int           @default(0)
+  couponCode       String?
+  deliveryFee      Int
+  total            Int
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  estimatedAt      DateTime
+  items            OrderItem[]
+  events           OrderEvent[]
+
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id         Int    @id @default(autoincrement())
+  orderId    String
+  order      Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String
+  name       String
+  quantity   Int
+  /// groupId -> ids de opciones elegidas
+  selections Json
+  label      String
+  unitPrice  Int
+  lineTotal  Int
+}
+
+model OrderEvent {
+  id      Int         @id @default(autoincrement())
+  orderId String
+  order   Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status  OrderStatus
+  at      DateTime    @default(now())
+
+  @@index([orderId, at])
+}
