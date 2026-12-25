@@ -13,8 +13,9 @@ panel para ver los pedidos y avanzarlos hasta la entrega.
 | Pruebas | Vitest, Supertest, Testing Library, Playwright |
 | CI | GitHub Actions |
 
-El plan del MVP (páginas, modelo de datos, endpoints y reglas) está en [docs/PLAN.md](docs/PLAN.md) y el
-sistema de diseño (colores, letra, logo y por qué) en [docs/diseno.md](docs/diseno.md).
+Para entender qué hace y cómo funciona por dentro, empieza por [docs/README.md](docs/README.md):
+funcionalidades, flujos paso a paso con diagramas y arquitectura. El sistema de diseño está en
+[docs/diseno.md](docs/diseno.md) y el plan original en [docs/PLAN.md](docs/PLAN.md).
 
 ## Estructura
 
